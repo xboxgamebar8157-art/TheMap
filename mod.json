@@ -2,7 +2,7 @@
 	"geode": "5.11.2",
 	"gd": {
 		"win": "2.2081",
-		"android": "2.2081",
+		"android": "2.2081"
 	},
 	"id": "jarvisdevil.the_map",
 	"name": "The Map",
@@ -10,38 +10,19 @@
 	"developer": "jarvisdevil",
 	"description": "Adds my version of The Map in Geometry Dash.",
 	"dependencies": {
-		"geode.node-ids": {
-			"version": ">=1.23.3",
-			"importance": "required"
-		}
-	},
-	"settings": {
-		"cheats": {
-			"type": "title",
-			"name": "Cheats",
-			"description": "Enable cheats."
-		},
-		"unlock-all": {
-            "type": "bool",
-            "name": "[Cheat] Unlock All",
-            "description": "Unlocks all levels in The Map.",
-            "default": false
-        }
+		"geode.node-ids": ">=1.23.3"
 	},
 	"resources": {
-        "spritesheets": {
-            "WorldSheet": [
-                "resources/world/*.png"
-            ]
-        },
+		"spritesheets": {
+			"WorldSheet": [
+				"resources/world/*.png"
+			]
+		},
 		"sprites": [
 			"resources/backgrounds/*.png",
 			"resources/images/*.png"
-		],
-		"files": [
-            "resources/music/*.mp3"
-        ]
-    },
+		]
+	},
 	"tags": [
 		"content",
 		"gameplay",
@@ -49,8 +30,7 @@
 		"universal"
 	],
 	"links": {
-		"homepage": "https://jarvisdevil.com/?source=themap_geode",
-		"community": "https://discord.gg/EygBPh6JwW",
-		"source": "https://github.com/thejarvisdevil/TheMap"
+		"community": "https://discord.gg",
+		"source": "https://github.com"
 	}
 }

@@ -7,12 +7,16 @@
 
 using namespace geode::prelude;
 
-static bool isLevelClearedInMod(int world, int levelID) {
-    return Mod::get()->getSavedValue<bool>(fmt::format("cleared-w{}-{}", world, levelID), false);
-}
-
-static void markLevelClearedInMod(int world, int levelID) {
-    Mod::get()->setSavedValue<bool>(fmt::format("cleared-w{}-{}", world, levelID), true);
+// Kiểm tra tiến độ trực tiếp từ tài khoản Geometry Dash gốc (tự động mở khóa các map đã thắng sẵn)
+static bool isLevelClearedInAccount(int levelID) {
+    if (auto arr = GameLevelManager::get()->getCompletedLevels(false)) {
+        for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
+            if (g && g->m_levelID.value() == levelID) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 static int s_activeWorld = 0;
@@ -49,12 +53,13 @@ public:
 };
 static inline WorldLvl s_delegate;
 
+// Bắt sự kiện vừa đánh thắng màn chơi để chạy hiệu ứng chấm Gauntlet và mở khóa quái tiếp theo
 class $modify(MyWorldPlayLayer, PlayLayer) {
     void levelComplete() {
+        bool wasAlreadyCleared = (m_level) ? isLevelClearedInAccount(m_level->m_levelID.value()) : false;
         PlayLayer::levelComplete();
         if (s_activeWorld > 0 && m_level && m_level->m_levelID.value() == s_activeLevelID) {
-            if (!isLevelClearedInMod(s_activeWorld, s_activeLevelID)) {
-                markLevelClearedInMod(s_activeWorld, s_activeLevelID);
+            if (!wasAlreadyCleared) {
                 auto win = CCDirector::get()->getWinSize();
                 auto lvls = getWorldLevels(win.width, win.height, s_activeWorld);
                 for (const auto& e : lvls) {
@@ -156,6 +161,7 @@ public:
             descStr = worlds[world - 1].desc;
         }
 
+        // Cập nhật hình nền
         if (auto oldBg = this->getChildByID("world-bg")) {
             oldBg->removeFromParentAndCleanup(true);
         }
@@ -179,6 +185,7 @@ public:
         this->refreshLvls(0);
     }
 
+    // Vẽ chuỗi chấm nhỏ nối giữa 2 quái vật giống hệt Gauntlet
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked, bool animate) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
@@ -228,6 +235,7 @@ public:
 
         bool hasAnim = (s_justUnlockedOrder != -1);
 
+        // Xóa các chấm Gauntlet cũ
         auto layerChildren = this->getChildren();
         if (layerChildren && layerChildren->count() > 0) {
             for (int i = static_cast<int>(layerChildren->count()) - 1; i >= 0; --i) {
@@ -238,6 +246,7 @@ public:
             }
         }
 
+        // Xóa các nút quái vật cũ
         auto children = menu->getChildren();
         if (children && children->count() > 0) {
             for (int i = static_cast<int>(children->count()) - 1; i >= 0; --i) {
@@ -249,18 +258,29 @@ public:
             }
         }
 
+        // Lấy danh sách màn đã hoàn thành từ tài khoản Geometry Dash gốc
+        std::set<int> completed;
+        if (auto arr = GameLevelManager::get()->getCompletedLevels(false)) {
+            for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
+                if (g) {
+                    completed.insert(g->m_levelID.value());
+                }
+            }
+        }
+
         auto lvls = getWorldLevels(win.width, win.height, m_currentWorld);
         bool bossDefeated = false;
 
         for (size_t i = 0; i < lvls.size(); ++i) {
             const auto& e = lvls[i];
-            bool cleared = isLevelClearedInMod(m_currentWorld, e.levelID);
+            bool cleared = (completed.count(e.levelID) > 0);
             bool unlocked = (e.order == 1) ||
                 (e.order >= 2 && static_cast<size_t>(e.order - 2) < lvls.size() &&
-                 isLevelClearedInMod(m_currentWorld, lvls[e.order - 2].levelID));
+                 completed.count(lvls[e.order - 2].levelID) > 0);
 
             bool isNewlyUnlocked = (hasAnim && e.order == s_justUnlockedOrder);
 
+            // Vẽ đường chấm nhỏ nối từ quái trước tới quái hiện tại (giống Gauntlet)
             if (i > 0) {
                 drawGauntletDots({lvls[i - 1].x, lvls[i - 1].y}, {e.x, e.y}, unlocked, isNewlyUnlocked);
             }
@@ -269,6 +289,7 @@ public:
                 bossDefeated = true;
             }
 
+            // Hiển thị quái vật (mở khóa sáng màu / bị khóa hiện ổ khóa tối màu)
             const char* frame = unlocked
                 ? "worldLevelBtn_001.png"_spr
                 : "worldLevelBtn_locked_001.png"_spr;
@@ -309,6 +330,7 @@ public:
             s_justUnlockedOrder = -1;
         }
 
+        // Cập nhật 2 nút mũi tên chuyển World trái/phải
         if (auto leftBtn = menu->getChildByID("prev-world-btn")) {
             leftBtn->setVisible(m_currentWorld > 1);
         }

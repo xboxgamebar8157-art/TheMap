@@ -6,12 +6,12 @@
 	},
 	"id": "jarvisdevil.the_map",
 	"name": "The Map",
-	"version": "v2.1.2",
+	"version": "v2.1.1",
 	"developer": "jarvisdevil",
 	"description": "Adds my version of The Map in Geometry Dash.",
 	"dependencies": {
 		"geode.node-ids": {
-			"version": ">=1.21.1",
+			"version": ">=1.23.3",
 			"importance": "required"
 		}
 	},

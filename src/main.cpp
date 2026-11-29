@@ -375,7 +375,7 @@ public:
                 }
     FOUND:
         GameLevelManager::get()->m_levelDownloadDelegate = &s_delegate;
-        GameLevelManager::get()->downloadLevel(id, false);
+        GameLevelManager::get()->downloadLevel(id, false, 0);
     }
 
     static cocos2d::CCScene* scene() {

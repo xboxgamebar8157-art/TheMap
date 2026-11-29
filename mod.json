@@ -1,14 +1,12 @@
 {
-	"geode": "4.6.2",
+	"geode": "5.11.2",
 	"gd": {
-		"win": "2.2074",
-		"android": "2.2074",
-		"mac": "2.2074",
-		"ios": "2.2074"
+		"win": "2.2081",
+		"android": "2.2081",
 	},
 	"id": "jarvisdevil.the_map",
 	"name": "The Map",
-	"version": "v2.1.1",
+	"version": "v2.1.2",
 	"developer": "jarvisdevil",
 	"description": "Adds my version of The Map in Geometry Dash.",
 	"dependencies": {

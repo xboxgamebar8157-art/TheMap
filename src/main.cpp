@@ -7,7 +7,6 @@
 
 using namespace geode::prelude;
 
-// Lưu tiến độ riêng của mod (giúp chơi lại từ con số 0, không bị tính các map đã thắng ngoài menu Search)
 static bool isLevelClearedInMod(int world, int levelID) {
     return Mod::get()->getSavedValue<bool>(fmt::format("cleared-w{}-{}", world, levelID), false);
 }
@@ -16,7 +15,6 @@ static void markLevelClearedInMod(int world, int levelID) {
     Mod::get()->setSavedValue<bool>(fmt::format("cleared-w{}-{}", world, levelID), true);
 }
 
-// Lưu trạng thái màn đang chơi từ Worlds để khi thắng tự động mở khóa quái tiếp theo
 static int s_activeWorld = 0;
 static int s_activeLevelID = 0;
 static int s_justUnlockedOrder = -1;
@@ -51,14 +49,12 @@ public:
 };
 static inline WorldLvl s_delegate;
 
-// Bắt sự kiện đánh thắng màn chơi để lưu tiến độ từ con số 0
 class $modify(MyWorldPlayLayer, PlayLayer) {
     void levelComplete() {
         PlayLayer::levelComplete();
         if (s_activeWorld > 0 && m_level && m_level->m_levelID.value() == s_activeLevelID) {
             if (!isLevelClearedInMod(s_activeWorld, s_activeLevelID)) {
                 markLevelClearedInMod(s_activeWorld, s_activeLevelID);
-                // Đánh dấu thứ tự quái vật tiếp theo vừa được mở khóa để chạy hiệu ứng xuất hiện
                 auto win = CCDirector::get()->getWinSize();
                 auto lvls = getWorldLevels(win.width, win.height, s_activeWorld);
                 for (const auto& e : lvls) {
@@ -105,15 +101,6 @@ public:
         infoBtn->setPosition({ win.width - infoSpr->getContentSize().width / 2 - 10.f,
                                win.height - infoSpr->getContentSize().height / 2 - 10.f });
         menu->addChild(infoBtn);
-
-        // Nút Reset tiến độ (chơi lại từ con số 0 bất cứ lúc nào)
-        auto resetSpr = CCSprite::createWithSpriteFrameName("GJ_replayBtn_001.png");
-        resetSpr->setScale(0.55f);
-        auto resetBtn = CCMenuItemSpriteExtra::create(resetSpr, nullptr, this, menu_selector(WorldsLayer::onResetProgress));
-        resetBtn->setID("reset-btn");
-        resetBtn->setPosition({ win.width - infoSpr->getContentSize().width - 35.f,
-                                win.height - infoSpr->getContentSize().height / 2 - 10.f });
-        menu->addChild(resetBtn);
 
         // Nút Back
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
@@ -169,7 +156,6 @@ public:
             descStr = worlds[world - 1].desc;
         }
 
-        // Cập nhật hình nền
         if (auto oldBg = this->getChildByID("world-bg")) {
             oldBg->removeFromParentAndCleanup(true);
         }
@@ -193,12 +179,11 @@ public:
         this->refreshLvls(0);
     }
 
-    // Vẽ chuỗi chấm nhỏ nối giữa 2 quái vật giống hệt Gauntlet
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked, bool animate) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
         float dist = std::sqrt(dx * dx + dy * dy);
-        int dotCount = static_cast<int>(dist / 18.f); // Khoảng cách mỗi chấm 18px
+        int dotCount = static_cast<int>(dist / 18.f);
         if (dotCount < 2) return;
 
         for (int j = 1; j < dotCount; ++j) {
@@ -228,7 +213,6 @@ public:
                     dot->setOpacity(255);
                 }
             } else {
-                // Chấm dẫn tới quái chưa mở khóa sẽ mờ đi
                 dot->setColor({100, 100, 100});
                 dot->setOpacity(110);
             }
@@ -244,7 +228,6 @@ public:
 
         bool hasAnim = (s_justUnlockedOrder != -1);
 
-        // Xóa các chấm Gauntlet cũ
         auto layerChildren = this->getChildren();
         if (layerChildren && layerChildren->count() > 0) {
             for (int i = static_cast<int>(layerChildren->count()) - 1; i >= 0; --i) {
@@ -255,7 +238,6 @@ public:
             }
         }
 
-        // Xóa các nút quái vật cũ
         auto children = menu->getChildren();
         if (children && children->count() > 0) {
             for (int i = static_cast<int>(children->count()) - 1; i >= 0; --i) {
@@ -279,7 +261,6 @@ public:
 
             bool isNewlyUnlocked = (hasAnim && e.order == s_justUnlockedOrder);
 
-            // Vẽ đường chấm nhỏ nối từ quái trước tới quái hiện tại (giống Gauntlet)
             if (i > 0) {
                 drawGauntletDots({lvls[i - 1].x, lvls[i - 1].y}, {e.x, e.y}, unlocked, isNewlyUnlocked);
             }
@@ -288,7 +269,6 @@ public:
                 bossDefeated = true;
             }
 
-            // Hiển thị quái vật (mở khóa sáng màu / bị khóa hiện ổ khóa tối màu)
             const char* frame = unlocked
                 ? "worldLevelBtn_001.png"_spr
                 : "worldLevelBtn_locked_001.png"_spr;
@@ -313,7 +293,6 @@ public:
             btn->setPosition({e.x, e.y});
             btn->setEnabled(unlocked);
 
-            // Hiệu ứng xuất hiện nảy ra sau khi các chấm chạy tới nơi
             if (isNewlyUnlocked) {
                 btn->setScale(0.01f);
                 btn->runAction(CCSequence::create(
@@ -330,34 +309,12 @@ public:
             s_justUnlockedOrder = -1;
         }
 
-        // Cập nhật 2 nút mũi tên chuyển World trái/phải
         if (auto leftBtn = menu->getChildByID("prev-world-btn")) {
             leftBtn->setVisible(m_currentWorld > 1);
         }
         if (auto rightBtn = menu->getChildByID("next-world-btn")) {
             rightBtn->setVisible(bossDefeated && m_currentWorld < 8);
         }
-    }
-
-    void onResetProgress(CCObject*) {
-        geode::createQuickPopup(
-            "Reset Progress",
-            "Reset all Worlds progress to 0% and start over?",
-            "Cancel", "Reset",
-            [this](auto, bool btn2) {
-                if (btn2) {
-                    auto win = CCDirector::get()->getWinSize();
-                    for (int w = 1; w <= 8; ++w) {
-                        auto lvls = getWorldLevels(win.width, win.height, w);
-                        for (const auto& e : lvls) {
-                            Mod::get()->setSavedValue<bool>(fmt::format("cleared-w{}-{}", w, e.levelID), false);
-                        }
-                    }
-                    s_justUnlockedOrder = -1;
-                    this->loadWorld(1);
-                }
-            }
-        );
     }
 
     void onPrevWorld(CCObject*) {

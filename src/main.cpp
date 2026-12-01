@@ -1,81 +1,39 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CreatorLayer.hpp>
-#include <Geode/modify/PlayLayer.hpp>
 #include <set>
 #include <cmath>
 #include "levels.hpp"
 
 using namespace geode::prelude;
 
-// Kiểm tra tiến độ trực tiếp từ tài khoản Geometry Dash gốc (tự động mở khóa các map đã thắng sẵn)
-static bool isLevelClearedInAccount(int levelID) {
-    if (auto arr = GameLevelManager::get()->getCompletedLevels(false)) {
-        for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
-            if (g && g->m_levelID.value() == levelID) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-static int s_activeWorld = 0;
-static int s_activeLevelID = 0;
-static int s_justUnlockedOrder = -1;
-
 class WorldLvl : public LevelDownloadDelegate {
 public:
     WorldLevel wlvl;
-    int worldNum = 1;
-
     void levelDownloadFinished(GJGameLevel* level) override {
         GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
         if (!level) return;
-        if (!wlvl.authorName.empty() && level->m_creatorName.empty()) {
-            level->m_creatorName = wlvl.authorName;
-        }
-        s_activeWorld = worldNum;
-        s_activeLevelID = level->m_levelID.value();
-
+        level->m_creatorName = wlvl.authorName;
+        level->m_accountID = wlvl.accountID;
+        level->m_userID = wlvl.userID;
         auto scene = LevelInfoLayer::scene(level, false);
         scene->setUserObject("is-world-level"_spr, CCBool::create(true));
         CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
     }
-
     void levelDownloadFailed(int id) override {
         GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
         FLAlertLayer::create(
             "Download Failed",
-            "Failed to download the level. Please check your internet connection.",
+            "Failed to download the level. Please try again later.",
             "OK"
         )->show();
     }
 };
 static inline WorldLvl s_delegate;
 
-// Bắt sự kiện vừa đánh thắng màn chơi để chạy hiệu ứng chấm Gauntlet và mở khóa quái tiếp theo
-class $modify(MyWorldPlayLayer, PlayLayer) {
-    void levelComplete() {
-        bool wasAlreadyCleared = (m_level) ? isLevelClearedInAccount(m_level->m_levelID.value()) : false;
-        PlayLayer::levelComplete();
-        if (s_activeWorld > 0 && m_level && m_level->m_levelID.value() == s_activeLevelID) {
-            if (!wasAlreadyCleared) {
-                auto win = CCDirector::get()->getWinSize();
-                auto lvls = getWorldLevels(win.width, win.height, s_activeWorld);
-                for (const auto& e : lvls) {
-                    if (e.levelID == s_activeLevelID) {
-                        s_justUnlockedOrder = e.order + 1;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-};
-
 class WorldsLayer : public cocos2d::CCLayer {
 protected:
     int m_currentWorld = 1;
+    int m_totalWorlds = 8;
 
 public:
     static WorldsLayer* create(int world = 1) {
@@ -92,63 +50,71 @@ public:
         if (!CCLayer::init()) return false;
         m_currentWorld = world;
         auto win = CCDirector::get()->getWinSize();
+        m_totalWorlds = static_cast<int>(getWorlds(win.width, win.height).size());
+        if (m_totalWorlds < 1) m_totalWorlds = 8;
 
         auto menu = CCMenu::create();
         menu->setID("world-menu");
         menu->setPosition({0, 0});
         this->addChild(menu, 2);
 
-        // Nút Info
         auto infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoBtn_001.png");
         infoSpr->setScale(0.8f);
-        auto infoBtn = CCMenuItemSpriteExtra::create(infoSpr, nullptr, this, menu_selector(WorldsLayer::onInfo));
+        auto infoBtn = CCMenuItemSpriteExtra::create(
+            infoSpr, nullptr, this, menu_selector(WorldsLayer::onInfo)
+        );
         infoBtn->setID("info-btn");
-        infoBtn->setPosition({ win.width - infoSpr->getContentSize().width / 2 - 10.f,
-                               win.height - infoSpr->getContentSize().height / 2 - 10.f });
+        infoBtn->setPosition({
+            win.width - infoSpr->getContentSize().width / 2 - 10.f,
+            win.height - infoSpr->getContentSize().height / 2 - 10.f
+        });
         menu->addChild(infoBtn);
 
-        // Nút Back
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, nullptr, this, menu_selector(WorldsLayer::onBack));
+        auto backBtn = CCMenuItemSpriteExtra::create(
+            backSpr, nullptr, this, menu_selector(WorldsLayer::onBack)
+        );
         backBtn->setPosition({30.f, win.height - 30.f});
         backBtn->setID("back-btn");
         menu->addChild(backBtn);
 
-        // Nút chuyển World BÊN TRÁI (giống nút chuyển Main Level)
+        // Nút mũi tên chuyển World bên trái
         auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        auto leftBtn = CCMenuItemSpriteExtra::create(leftSpr, nullptr, this, menu_selector(WorldsLayer::onPrevWorld));
+        if (!leftSpr) leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        auto leftBtn = CCMenuItemSpriteExtra::create(
+            leftSpr, nullptr, this, menu_selector(WorldsLayer::onPrevWorld)
+        );
         leftBtn->setID("prev-world-btn");
         leftBtn->setPosition({ 25.f, win.height / 2 });
         menu->addChild(leftBtn);
 
-        // Nút chuyển World BÊN PHẢI (lật ngang mũi tên cho giống Main Level)
+        // Nút mũi tên chuyển World bên phải (lật ngang)
         auto rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        rightSpr->setFlipX(true);
-        auto rightBtn = CCMenuItemSpriteExtra::create(rightSpr, nullptr, this, menu_selector(WorldsLayer::onNextWorld));
+        if (!rightSpr) rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        if (rightSpr) rightSpr->setFlipX(true);
+        auto rightBtn = CCMenuItemSpriteExtra::create(
+            rightSpr, nullptr, this, menu_selector(WorldsLayer::onNextWorld)
+        );
         rightBtn->setID("next-world-btn");
         rightBtn->setPosition({ win.width - 25.f, win.height / 2 });
         menu->addChild(rightBtn);
 
-        // Tiêu đề World
         auto title = CCLabelBMFont::create("W1", "bigFont.fnt");
         title->setID("world-name");
         title->setPosition({ win.width / 2, win.height - 25.f });
         title->setScale(0.6f);
         this->addChild(title, 3);
 
-        // Mô tả phụ bên dưới
         auto funnytext = CCLabelBMFont::create("", "bigFont.fnt");
         funnytext->setID("funny-text");
-        funnytext->setPosition({ win.width / 2, 22.f });
-        funnytext->setScale(0.38f);
+        funnytext->setPosition({ win.width / 2, win.height / 10 });
+        funnytext->setScale(0.4f);
         this->addChild(funnytext, 3);
 
         this->loadWorld(m_currentWorld);
         this->schedule(schedule_selector(WorldsLayer::refreshLvls), 1.0f);
-
         return true;
     }
-
     void loadWorld(int world) {
         m_currentWorld = world;
         auto win = CCDirector::get()->getWinSize();
@@ -156,16 +122,23 @@ public:
 
         std::string titleStr = fmt::format("World {}", world);
         std::string descStr = "";
+        std::string audioStr = "TinyGroove.mp3"_spr;
+
         if (world >= 1 && world <= static_cast<int>(worlds.size())) {
             titleStr = worlds[world - 1].title;
             descStr = worlds[world - 1].desc;
+            audioStr = worlds[world - 1].audio;
         }
 
-        // Cập nhật hình nền
+        if (!audioStr.empty()) {
+            FMODAudioEngine::sharedEngine()->playMusic(audioStr, true, 0.5f, 0);
+        }
+
         if (auto oldBg = this->getChildByID("world-bg")) {
             oldBg->removeFromParentAndCleanup(true);
         }
-        auto bg = CCSprite::create("World1.png"_spr);
+        auto bg = CCSprite::create((fmt::format("World{}.png", world) + ""_spr).c_str());
+        if (!bg) bg = CCSprite::create("World1.png"_spr);
         if (bg) {
             bg->setID("world-bg");
             bg->setAnchorPoint({0.5f, 0.5f});
@@ -175,18 +148,17 @@ public:
             this->addChild(bg, -1);
         }
 
-        if (auto title = static_cast<CCLabelBMFont*>(this->getChildByID("world-name"))) {
-            title->setString(titleStr.c_str());
+        if (auto t = static_cast<CCLabelBMFont*>(this->getChildByID("world-name"))) {
+            t->setString(titleStr.c_str());
         }
-        if (auto sub = static_cast<CCLabelBMFont*>(this->getChildByID("funny-text"))) {
-            sub->setString(descStr.c_str());
+        if (auto s = static_cast<CCLabelBMFont*>(this->getChildByID("funny-text"))) {
+            s->setString(descStr.c_str());
         }
-
         this->refreshLvls(0);
     }
 
-    // Vẽ chuỗi chấm nhỏ nối giữa 2 quái vật giống hệt Gauntlet
-    void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked, bool animate) {
+    // Vẽ chấm tròn Gauntlet bằng CCDrawNode (không bao giờ lỗi ảnh)
+    void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
         float dist = std::sqrt(dx * dx + dy * dy);
@@ -197,33 +169,19 @@ public:
             float t = static_cast<float>(j) / static_cast<float>(dotCount);
             CCPoint pos = { start.x + dx * t, start.y + dy * t };
 
-            auto dot = CCSprite::createWithSpriteFrameName("gj_pathDot_001.png");
-            if (!dot) {
-                dot = CCSprite::createWithSpriteFrameName("uiDot_001.png");
-            }
-            if (!dot) continue;
-
+            auto dot = CCDrawNode::create();
             dot->setID("gauntlet-dot");
             dot->setPosition(pos);
-            dot->setScale(0.55f);
 
-            if (unlocked) {
-                dot->setColor({255, 255, 255});
-                if (animate) {
-                    dot->setOpacity(0);
-                    dot->runAction(CCSequence::create(
-                        CCDelayTime::create(0.08f * j),
-                        CCFadeTo::create(0.2f, 255),
-                        nullptr
-                    ));
-                } else {
-                    dot->setOpacity(255);
-                }
-            } else {
-                dot->setColor({100, 100, 100});
-                dot->setOpacity(110);
-            }
+            ccColor4F fill = unlocked
+                ? ccc4f(1.0f, 1.0f, 1.0f, 1.0f)
+                : ccc4f(0.45f, 0.45f, 0.45f, 0.55f);
+            ccColor4F border = unlocked
+                ? ccc4f(0.0f, 0.0f, 0.0f, 1.0f)
+                : ccc4f(0.0f, 0.0f, 0.0f, 0.55f);
 
+            dot->drawDot({0, 0}, 3.5f, border);
+            dot->drawDot({0, 0}, 2.2f, fill);
             this->addChild(dot, 1);
         }
     }
@@ -233,9 +191,7 @@ public:
         auto menu = static_cast<CCMenu*>(this->getChildByID("world-menu"));
         if (!menu) return;
 
-        bool hasAnim = (s_justUnlockedOrder != -1);
-
-        // Xóa các chấm Gauntlet cũ
+        // Xóa chấm tròn cũ
         auto layerChildren = this->getChildren();
         if (layerChildren && layerChildren->count() > 0) {
             for (int i = static_cast<int>(layerChildren->count()) - 1; i >= 0; --i) {
@@ -246,136 +202,98 @@ public:
             }
         }
 
-        // Xóa các nút quái vật cũ
+        // Xóa nút quái vật cũ
         auto children = menu->getChildren();
         if (children && children->count() > 0) {
             for (int i = static_cast<int>(children->count()) - 1; i >= 0; --i) {
                 auto btn = static_cast<CCNode*>(children->objectAtIndex(i));
-                std::string_view id = btn->getID();
-                if (id.rfind("lvl-", 0) == 0) {
+                if (std::string_view(btn->getID()).rfind("lvl-", 0) == 0) {
                     menu->removeChild(btn, true);
                 }
             }
         }
 
-        // Lấy danh sách màn đã hoàn thành từ tài khoản Geometry Dash gốc
+        auto lvls = getWorldLevels(win.width, win.height, m_currentWorld);
         std::set<int> completed;
         if (auto arr = GameLevelManager::get()->getCompletedLevels(false)) {
             for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
-                if (g) {
-                    completed.insert(g->m_levelID.value());
-                }
+                if (g) completed.insert(g->m_levelID.value());
             }
         }
 
-        auto lvls = getWorldLevels(win.width, win.height, m_currentWorld);
         bool bossDefeated = false;
-
         for (size_t i = 0; i < lvls.size(); ++i) {
             const auto& e = lvls[i];
-            bool cleared = (completed.count(e.levelID) > 0);
             bool unlocked = (e.order == 1) ||
                 (e.order >= 2 && static_cast<size_t>(e.order - 2) < lvls.size() &&
                  completed.count(lvls[e.order - 2].levelID) > 0);
 
-            bool isNewlyUnlocked = (hasAnim && e.order == s_justUnlockedOrder);
-
-            // Vẽ đường chấm nhỏ nối từ quái trước tới quái hiện tại (giống Gauntlet)
             if (i > 0) {
-                drawGauntletDots({lvls[i - 1].x, lvls[i - 1].y}, {e.x, e.y}, unlocked, isNewlyUnlocked);
+                drawGauntletDots({lvls[i - 1].x, lvls[i - 1].y}, {e.x, e.y}, unlocked);
             }
 
-            if (i == lvls.size() - 1 && cleared) {
+            if (i == lvls.size() - 1 && completed.count(e.levelID) > 0) {
                 bossDefeated = true;
             }
 
-            // Hiển thị quái vật (mở khóa sáng màu / bị khóa hiện ổ khóa tối màu)
             const char* frame = unlocked
                 ? "worldLevelBtn_001.png"_spr
                 : "worldLevelBtn_locked_001.png"_spr;
             auto spr = CCSprite::createWithSpriteFrameName(frame);
-
             if (!spr) {
-                spr = CCSprite::createWithSpriteFrameName(unlocked ? "GJ_playBtn2_001.png" : "GJ_lock_001.png");
-                if (!spr) spr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
-                if (!unlocked && spr) {
-                    spr->setColor({110, 110, 110});
-                }
+                spr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
+                if (!unlocked && spr) spr->setColor({110, 110, 110});
             }
+            if (i == lvls.size() - 1 && spr) spr->setScale(1.4f);
 
-            float targetScale = (i == lvls.size() - 1) ? 1.4f : 0.9f;
-            if (spr) {
-                spr->setScale(targetScale);
-            }
-
-            auto btn = CCMenuItemSpriteExtra::create(spr, nullptr, this, menu_selector(WorldsLayer::onWorld));
+            auto btn = CCMenuItemSpriteExtra::create(
+                spr, nullptr, this, menu_selector(WorldsLayer::onWorld)
+            );
             btn->setID("lvl-" + std::to_string(e.levelID));
             btn->setTag(e.levelID);
             btn->setPosition({e.x, e.y});
             btn->setEnabled(unlocked);
-
-            if (isNewlyUnlocked) {
-                btn->setScale(0.01f);
-                btn->runAction(CCSequence::create(
-                    CCDelayTime::create(0.45f),
-                    CCEaseBackOut::create(CCScaleTo::create(0.35f, 1.0f)),
-                    nullptr
-                ));
-            }
-
             menu->addChild(btn);
         }
 
-        if (hasAnim) {
-            s_justUnlockedOrder = -1;
+        if (auto l = menu->getChildByID("prev-world-btn")) {
+            l->setVisible(m_currentWorld > 1);
         }
-
-        // Cập nhật 2 nút mũi tên chuyển World trái/phải
-        if (auto leftBtn = menu->getChildByID("prev-world-btn")) {
-            leftBtn->setVisible(m_currentWorld > 1);
-        }
-        if (auto rightBtn = menu->getChildByID("next-world-btn")) {
-            rightBtn->setVisible(bossDefeated && m_currentWorld < 8);
+        if (auto r = menu->getChildByID("next-world-btn")) {
+            r->setVisible(bossDefeated && m_currentWorld < m_totalWorlds);
         }
     }
 
     void onPrevWorld(CCObject*) {
-        if (m_currentWorld > 1) {
-            this->loadWorld(m_currentWorld - 1);
-        }
+        if (m_currentWorld > 1) this->loadWorld(m_currentWorld - 1);
     }
 
     void onNextWorld(CCObject*) {
-        if (m_currentWorld < 8) {
-            this->loadWorld(m_currentWorld + 1);
-        }
+        if (m_currentWorld < m_totalWorlds) this->loadWorld(m_currentWorld + 1);
     }
 
     void onInfo(CCObject*) {
         auto win = CCDirector::get()->getWinSize();
-        if (this->getChildByID("help-me")) {
-            this->onClosePromo(nullptr);
-            return;
-        }
+        if (this->getChildByID("help-me")) { this->onClosePromo(nullptr); return; }
         auto promo = CCSprite::create("promo.png"_spr);
         if (!promo) return;
 
-        float scaleX = (win.width * 0.8f) / promo->getContentSize().width;
-        float scaleY = (win.height * 0.8f) / promo->getContentSize().height;
-        float scale = std::min(scaleX, scaleY);
+        float scale = std::min(
+            (win.width * 0.8f) / promo->getContentSize().width,
+            (win.height * 0.8f) / promo->getContentSize().height
+        );
         promo->setID("help-me");
         promo->setScale(scale);
         promo->setPosition({ win.width / 2, win.height / 2 });
         this->addChild(promo, 1000);
 
-        float promoW = promo->getContentSize().width * scale;
-        float promoH = promo->getContentSize().height * scale;
-
         auto xSpr = CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
-        auto closeBtn = CCMenuItemSpriteExtra::create(xSpr, nullptr, this, menu_selector(WorldsLayer::onClosePromo));
+        auto closeBtn = CCMenuItemSpriteExtra::create(
+            xSpr, nullptr, this, menu_selector(WorldsLayer::onClosePromo)
+        );
         closeBtn->setPosition({
-            promo->getPositionX() - promoW / 2 + xSpr->getContentSize().width * 0.5f - 24.f,
-            promo->getPositionY() + promoH / 2 - xSpr->getContentSize().height * 0.5f + 24.f
+            promo->getPositionX() - (promo->getContentSize().width * scale) / 2 + 10.f,
+            promo->getPositionY() + (promo->getContentSize().height * scale) / 2 - 10.f
         });
         closeBtn->setID("promo-close");
 
@@ -387,29 +305,20 @@ public:
     }
 
     void onClosePromo(CCObject*) {
-        if (auto promo = this->getChildByID("help-me"))
-            promo->removeFromParentAndCleanup(true);
-        if (auto promoMenu = this->getChildByID("promo-menu"))
-            promoMenu->removeFromParentAndCleanup(true);
+        if (auto p = this->getChildByID("help-me")) p->removeFromParentAndCleanup(true);
+        if (auto m = this->getChildByID("promo-menu")) m->removeFromParentAndCleanup(true);
     }
 
     void onBack(CCObject*) {
         GameManager::get()->fadeInMenuMusic();
-        CCDirector::get()->replaceScene(
-            CCTransitionFade::create(0.5f, CreatorLayer::scene())
-        );
+        CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, CreatorLayer::scene()));
     }
 
     void onWorld(CCObject* sender) {
         int id = static_cast<CCMenuItemSpriteExtra*>(sender)->getTag();
         auto win = CCDirector::get()->getWinSize();
-        auto lvls = getWorldLevels(win.width, win.height, m_currentWorld);
-        for (const auto& e : lvls) {
-            if (e.levelID == id) {
-                s_delegate.wlvl = e;
-                s_delegate.worldNum = m_currentWorld;
-                break;
-            }
+        for (const auto& e : getWorldLevels(win.width, win.height, m_currentWorld)) {
+            if (e.levelID == id) { s_delegate.wlvl = e; break; }
         }
         auto glm = GameLevelManager::get();
         if (auto existing = glm->getSavedLevel(id)) {
@@ -436,36 +345,17 @@ class $modify(MyCreatorLayer, CreatorLayer) {
 
     void replaceMapButton(float) {
         CCMenuItemSpriteExtra* mapBtn = nullptr;
-
         if (auto menu = this->getChildByID("creator-buttons-menu")) {
             mapBtn = static_cast<CCMenuItemSpriteExtra*>(menu->getChildByID("the-map-button"));
             if (!mapBtn) mapBtn = static_cast<CCMenuItemSpriteExtra*>(menu->getChildByID("map-button"));
         }
-
-        if (!mapBtn) {
-            for (auto child : CCArrayExt<CCNode*>(this->getChildren())) {
-                if (auto menu = typeinfo_cast<CCMenu*>(child)) {
-                    for (auto item : CCArrayExt<CCNode*>(menu->getChildren())) {
-                        if (auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(item)) {
-                            if (std::string_view(btn->getID()).find("map") != std::string_view::npos) {
-                                mapBtn = btn;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (mapBtn) break;
-            }
-        }
-
         if (mapBtn) {
             mapBtn->setTarget(this, menu_selector(MyCreatorLayer::onWorldsBtn));
             auto spr = CCSprite::create("worlds.png"_spr);
             if (spr) {
                 float oldW = mapBtn->getContentSize().width;
-                float oldH = mapBtn->getContentSize().height;
                 spr->setScale(oldW / spr->getContentSize().width);
-                spr->setPosition({ oldW / 2.f, oldH / 2.f });
+                spr->setPosition({ oldW / 2.f, mapBtn->getContentSize().height / 2.f });
                 mapBtn->removeAllChildren();
                 mapBtn->addChild(spr);
             }

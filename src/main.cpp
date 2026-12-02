@@ -6,65 +6,6 @@
 
 using namespace geode::prelude;
 
-// Sửa Lỗi 3: Tải màn mới qua getOnlineLevels dự phòng nếu downloadLevel trực tiếp bị server chặn
-class WorldLvl : public LevelDownloadDelegate, public LevelManagerDelegate {
-public:
-    WorldLevel wlvl;
-    int pendingID = 0;
-
-    void levelDownloadFinished(GJGameLevel* level) override {
-        auto glm = GameLevelManager::get();
-        glm->m_levelDownloadDelegate = nullptr;
-        glm->m_levelManagerDelegate = nullptr;
-        if (!level) return;
-
-        if (!wlvl.authorName.empty() && level->m_creatorName.empty()) {
-            level->m_creatorName = wlvl.authorName;
-        }
-        auto scene = LevelInfoLayer::scene(level, false);
-        scene->setUserObject("is-world-level"_spr, CCBool::create(true));
-        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
-    }
-
-    void levelDownloadFailed(int id) override {
-        auto glm = GameLevelManager::get();
-        glm->m_levelDownloadDelegate = nullptr;
-        // Thử tải qua bộ tìm kiếm Search nếu server từ chối tải trực tiếp
-        if (pendingID > 0) {
-            int searchID = pendingID;
-            pendingID = 0;
-            glm->m_levelManagerDelegate = this;
-            auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(searchID));
-            glm->getOnlineLevels(searchObj);
-            return;
-        }
-        FLAlertLayer::create(
-            "Download Failed",
-            "Failed to download the level. Please check your connection.",
-            "OK"
-        )->show();
-    }
-
-    void loadLevelsFinished(CCArray* levels, char const* key, int type) override {
-        auto glm = GameLevelManager::get();
-        glm->m_levelManagerDelegate = nullptr;
-        if (levels && levels->count() > 0) {
-            if (auto lvl = static_cast<GJGameLevel*>(levels->objectAtIndex(0))) {
-                glm->m_levelDownloadDelegate = this;
-                glm->downloadLevel(lvl->m_levelID.value(), false, 0);
-                return;
-            }
-        }
-        FLAlertLayer::create("Download Failed", "Level not found on server.", "OK")->show();
-    }
-
-    void loadLevelsFailed(char const* key, int type) override {
-        GameLevelManager::get()->m_levelManagerDelegate = nullptr;
-        FLAlertLayer::create("Download Failed", "Server did not respond.", "OK")->show();
-    }
-};
-static inline WorldLvl s_delegate;
-
 class WorldsLayer : public cocos2d::CCLayer {
 protected:
     int m_currentWorld = 1;
@@ -193,17 +134,23 @@ public:
         this->refreshLvls(0);
     }
 
-    // Sửa Lỗi 2: Phóng to hạt worldDot_001.png lên 2.5x (scale = 2.0f) cho rõ nét
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
         float dist = std::sqrt(dx * dx + dy * dy);
-        int dotCount = static_cast<int>(dist / 24.f);
-        if (dotCount < 2) return;
+        float step = 22.0f;
+        if (dist <= step * 1.5f) return;
 
-        for (int j = 1; j < dotCount; ++j) {
-            float t = static_cast<float>(j) / static_cast<float>(dotCount);
-            CCPoint pos = { start.x + dx * t, start.y + dy * t };
+        float ux = dx / dist;
+        float uy = dy / dist;
+
+        int count = static_cast<int>((dist - step) / step);
+        float totalSpan = count * step;
+        float startOffset = (dist - totalSpan) * 0.5f;
+
+        for (int j = 0; j <= count; ++j) {
+            float d = startOffset + j * step;
+            CCPoint pos = { start.x + ux * d, start.y + uy * d };
 
             auto dot = CCSprite::createWithSpriteFrameName("worldDot_001.png"_spr);
             if (!dot) {
@@ -213,7 +160,7 @@ public:
 
             dot->setID("gauntlet-dot");
             dot->setPosition(pos);
-            dot->setScale(2.0f); // Thu to lên ~2.6x so với mức 0.75f cũ
+            dot->setScale(1.15f);
 
             if (unlocked) {
                 dot->setColor({255, 255, 255});
@@ -302,7 +249,6 @@ public:
             r->setVisible(bossDefeated && m_currentWorld < m_totalWorlds);
         }
     }
-
     void onPrevWorld(CCObject*) {
         if (m_currentWorld > 1) this->loadWorld(m_currentWorld - 1);
     }
@@ -355,18 +301,17 @@ public:
 
     void onWorld(CCObject* sender) {
         int id = static_cast<CCMenuItemSpriteExtra*>(sender)->getTag();
-        auto win = CCDirector::get()->getWinSize();
-        for (const auto& e : getWorldLevels(win.width, win.height, m_currentWorld)) {
-            if (e.levelID == id) { s_delegate.wlvl = e; break; }
-        }
         auto glm = GameLevelManager::get();
-        if (auto existing = glm->getSavedLevel(id)) {
-            s_delegate.levelDownloadFinished(existing);
-            return;
+
+        GJGameLevel* level = glm->getSavedLevel(id);
+        if (!level) {
+            level = GJGameLevel::create();
+            level->m_levelID = id;
         }
-        s_delegate.pendingID = id;
-        glm->m_levelDownloadDelegate = &s_delegate;
-        glm->downloadLevel(id, false, 0);
+
+        auto scene = LevelInfoLayer::scene(level, false);
+        scene->setUserObject("is-world-level"_spr, CCBool::create(true));
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
     }
 
     static CCScene* scene(int world = 1) {

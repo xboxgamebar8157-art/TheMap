@@ -6,26 +6,61 @@
 
 using namespace geode::prelude;
 
-class WorldLvl : public LevelDownloadDelegate {
+// Sửa Lỗi 3: Tải màn mới qua getOnlineLevels dự phòng nếu downloadLevel trực tiếp bị server chặn
+class WorldLvl : public LevelDownloadDelegate, public LevelManagerDelegate {
 public:
     WorldLevel wlvl;
+    int pendingID = 0;
+
     void levelDownloadFinished(GJGameLevel* level) override {
-        GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
+        auto glm = GameLevelManager::get();
+        glm->m_levelDownloadDelegate = nullptr;
+        glm->m_levelManagerDelegate = nullptr;
         if (!level) return;
-        level->m_creatorName = wlvl.authorName;
-        level->m_accountID = wlvl.accountID;
-        level->m_userID = wlvl.userID;
+
+        if (!wlvl.authorName.empty() && level->m_creatorName.empty()) {
+            level->m_creatorName = wlvl.authorName;
+        }
         auto scene = LevelInfoLayer::scene(level, false);
         scene->setUserObject("is-world-level"_spr, CCBool::create(true));
         CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
     }
+
     void levelDownloadFailed(int id) override {
-        GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
+        auto glm = GameLevelManager::get();
+        glm->m_levelDownloadDelegate = nullptr;
+        // Thử tải qua bộ tìm kiếm Search nếu server từ chối tải trực tiếp
+        if (pendingID > 0) {
+            int searchID = pendingID;
+            pendingID = 0;
+            glm->m_levelManagerDelegate = this;
+            auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(searchID));
+            glm->getOnlineLevels(searchObj);
+            return;
+        }
         FLAlertLayer::create(
             "Download Failed",
-            "Failed to download the level. Please try again later.",
+            "Failed to download the level. Please check your connection.",
             "OK"
         )->show();
+    }
+
+    void loadLevelsFinished(CCArray* levels, char const* key, int type) override {
+        auto glm = GameLevelManager::get();
+        glm->m_levelManagerDelegate = nullptr;
+        if (levels && levels->count() > 0) {
+            if (auto lvl = static_cast<GJGameLevel*>(levels->objectAtIndex(0))) {
+                glm->m_levelDownloadDelegate = this;
+                glm->downloadLevel(lvl->m_levelID.value(), false, 0);
+                return;
+            }
+        }
+        FLAlertLayer::create("Download Failed", "Level not found on server.", "OK")->show();
+    }
+
+    void loadLevelsFailed(char const* key, int type) override {
+        GameLevelManager::get()->m_levelManagerDelegate = nullptr;
+        FLAlertLayer::create("Download Failed", "Server did not respond.", "OK")->show();
     }
 };
 static inline WorldLvl s_delegate;
@@ -158,12 +193,12 @@ public:
         this->refreshLvls(0);
     }
 
-    // Dùng trực tiếp sprite worldDot_001.png có sẵn trong thư mục resources của mod
+    // Sửa Lỗi 2: Phóng to hạt worldDot_001.png lên 2.5x (scale = 2.0f) cho rõ nét
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
         float dist = std::sqrt(dx * dx + dy * dy);
-        int dotCount = static_cast<int>(dist / 18.f);
+        int dotCount = static_cast<int>(dist / 24.f);
         if (dotCount < 2) return;
 
         for (int j = 1; j < dotCount; ++j) {
@@ -178,14 +213,14 @@ public:
 
             dot->setID("gauntlet-dot");
             dot->setPosition(pos);
-            dot->setScale(0.75f);
+            dot->setScale(2.0f); // Thu to lên ~2.6x so với mức 0.75f cũ
 
             if (unlocked) {
                 dot->setColor({255, 255, 255});
                 dot->setOpacity(255);
             } else {
                 dot->setColor({110, 110, 110});
-                dot->setOpacity(130);
+                dot->setOpacity(140);
             }
 
             this->addChild(dot, 1);
@@ -329,6 +364,7 @@ public:
             s_delegate.levelDownloadFinished(existing);
             return;
         }
+        s_delegate.pendingID = id;
         glm->m_levelDownloadDelegate = &s_delegate;
         glm->downloadLevel(id, false, 0);
     }
@@ -369,4 +405,3 @@ class $modify(MyCreatorLayer, CreatorLayer) {
     void onWorldsBtn(CCObject*) {
         CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, WorldsLayer::scene(1)));
     }
-};

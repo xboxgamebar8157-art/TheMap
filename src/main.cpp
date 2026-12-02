@@ -78,7 +78,6 @@ public:
         backBtn->setID("back-btn");
         menu->addChild(backBtn);
 
-        // Nút mũi tên chuyển World bên trái
         auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         if (!leftSpr) leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto leftBtn = CCMenuItemSpriteExtra::create(
@@ -88,7 +87,6 @@ public:
         leftBtn->setPosition({ 25.f, win.height / 2 });
         menu->addChild(leftBtn);
 
-        // Nút mũi tên chuyển World bên phải (lật ngang)
         auto rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         if (!rightSpr) rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         if (rightSpr) rightSpr->setFlipX(true);
@@ -134,7 +132,6 @@ public:
             FMODAudioEngine::sharedEngine()->playMusic(audioStr, true, 0.5f, 0);
         }
 
-        // Sửa chuẩn đường dẫn phông nền cho Geode v5 (hết lỗi texture trắng/đen)
         if (auto oldBg = this->getChildByID("world-bg")) {
             oldBg->removeFromParentAndCleanup(true);
         }
@@ -161,7 +158,7 @@ public:
         this->refreshLvls(0);
     }
 
-    // Vẽ chấm tròn Gauntlet bằng CCDrawNode
+    // Dùng trực tiếp sprite worldDot_001.png có sẵn trong thư mục resources của mod
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;
@@ -173,19 +170,24 @@ public:
             float t = static_cast<float>(j) / static_cast<float>(dotCount);
             CCPoint pos = { start.x + dx * t, start.y + dy * t };
 
-            auto dot = CCDrawNode::create();
+            auto dot = CCSprite::createWithSpriteFrameName("worldDot_001.png"_spr);
+            if (!dot) {
+                dot = CCSprite::create("worldDot_001.png"_spr);
+            }
+            if (!dot) continue;
+
             dot->setID("gauntlet-dot");
             dot->setPosition(pos);
+            dot->setScale(0.75f);
 
-            ccColor4F fill = unlocked
-                ? ccc4f(1.0f, 1.0f, 1.0f, 1.0f)
-                : ccc4f(0.45f, 0.45f, 0.45f, 0.55f);
-            ccColor4F border = unlocked
-                ? ccc4f(0.0f, 0.0f, 0.0f, 1.0f)
-                : ccc4f(0.0f, 0.0f, 0.0f, 0.55f);
+            if (unlocked) {
+                dot->setColor({255, 255, 255});
+                dot->setOpacity(255);
+            } else {
+                dot->setColor({110, 110, 110});
+                dot->setOpacity(130);
+            }
 
-            dot->drawDot({0, 0}, 3.5f, border);
-            dot->drawDot({0, 0}, 2.2f, fill);
             this->addChild(dot, 1);
         }
     }
@@ -195,7 +197,6 @@ public:
         auto menu = static_cast<CCMenu*>(this->getChildByID("world-menu"));
         if (!menu) return;
 
-        // Xóa chấm tròn cũ
         auto layerChildren = this->getChildren();
         if (layerChildren && layerChildren->count() > 0) {
             for (int i = static_cast<int>(layerChildren->count()) - 1; i >= 0; --i) {
@@ -206,7 +207,6 @@ public:
             }
         }
 
-        // Xóa nút quái vật cũ
         auto children = menu->getChildren();
         if (children && children->count() > 0) {
             for (int i = static_cast<int>(children->count()) - 1; i >= 0; --i) {

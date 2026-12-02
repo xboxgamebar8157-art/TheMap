@@ -405,3 +405,4 @@ class $modify(MyCreatorLayer, CreatorLayer) {
     void onWorldsBtn(CCObject*) {
         CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, WorldsLayer::scene(1)));
     }
+};

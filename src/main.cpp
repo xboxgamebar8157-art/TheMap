@@ -134,11 +134,15 @@ public:
             FMODAudioEngine::sharedEngine()->playMusic(audioStr, true, 0.5f, 0);
         }
 
+        // Sửa chuẩn đường dẫn phông nền cho Geode v5 (hết lỗi texture trắng/đen)
         if (auto oldBg = this->getChildByID("world-bg")) {
             oldBg->removeFromParentAndCleanup(true);
         }
-        auto bg = CCSprite::create((fmt::format("World{}.png", world) + ""_spr).c_str());
-        if (!bg) bg = CCSprite::create("World1.png"_spr);
+        std::string bgPath = Mod::get()->expandSpriteName(fmt::format("World{}.png", world));
+        auto bg = CCSprite::create(bgPath.c_str());
+        if (!bg) {
+            bg = CCSprite::create("World1.png"_spr);
+        }
         if (bg) {
             bg->setID("world-bg");
             bg->setAnchorPoint({0.5f, 0.5f});
@@ -157,7 +161,7 @@ public:
         this->refreshLvls(0);
     }
 
-    // Vẽ chấm tròn Gauntlet bằng CCDrawNode (không bao giờ lỗi ảnh)
+    // Vẽ chấm tròn Gauntlet bằng CCDrawNode
     void drawGauntletDots(CCPoint start, CCPoint end, bool unlocked) {
         float dx = end.x - start.x;
         float dy = end.y - start.y;

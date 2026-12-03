@@ -88,7 +88,7 @@ public:
         this->loadWorld(m_currentWorld);
         this->schedule(schedule_selector(WorldsLayer::refreshLvls), 1.0f);
         return true;
-    }
+}
     void loadWorld(int world) {
         m_currentWorld = world;
         auto win = CCDirector::get()->getWinSize();
@@ -207,19 +207,22 @@ public:
             }
         }
 
-        bool bossDefeated = false;
+        // Khóa tuần tự nghiêm ngặt: gặp màn chưa thắng đầu tiên sẽ khóa toàn bộ các màn sau nó
+        bool allCleared = !lvls.empty();
+        bool chainUnlocked = true;
+
         for (size_t i = 0; i < lvls.size(); ++i) {
             const auto& e = lvls[i];
-            bool unlocked = (e.order == 1) ||
-                (e.order >= 2 && static_cast<size_t>(e.order - 2) < lvls.size() &&
-                 completed.count(lvls[e.order - 2].levelID) > 0);
+            bool isBeaten = (completed.count(e.levelID) > 0);
+            bool unlocked = chainUnlocked;
+
+            if (!isBeaten) {
+                allCleared = false;
+                chainUnlocked = false;
+            }
 
             if (i > 0) {
                 drawGauntletDots({lvls[i - 1].x, lvls[i - 1].y}, {e.x, e.y}, unlocked);
-            }
-
-            if (i == lvls.size() - 1 && completed.count(e.levelID) > 0) {
-                bossDefeated = true;
             }
 
             const char* frame = unlocked
@@ -230,7 +233,14 @@ public:
                 spr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
                 if (!unlocked && spr) spr->setColor({110, 110, 110});
             }
-            if (i == lvls.size() - 1 && spr) spr->setScale(1.4f);
+
+            if (spr && unlocked && isBeaten) {
+                spr->setColor({140, 255, 160});
+            }
+
+            if (i == lvls.size() - 1 && spr) {
+                spr->setScale(1.4f);
+            }
 
             auto btn = CCMenuItemSpriteExtra::create(
                 spr, nullptr, this, menu_selector(WorldsLayer::onWorld)
@@ -246,9 +256,9 @@ public:
             l->setVisible(m_currentWorld > 1);
         }
         if (auto r = menu->getChildByID("next-world-btn")) {
-            r->setVisible(bossDefeated && m_currentWorld < m_totalWorlds);
+            r->setVisible(allCleared && m_currentWorld < m_totalWorlds);
         }
-    }
+}
     void onPrevWorld(CCObject*) {
         if (m_currentWorld > 1) this->loadWorld(m_currentWorld - 1);
     }

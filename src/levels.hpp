@@ -47,7 +47,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {57901,      width * 0.60f, height * 0.18f, 4, "1029", 0, 0},
         {15803396,   width * 0.76f, height * 0.18f, 5, "Jerry4", 0, 0},
         {31280642,   width * 0.88f, height * 0.28f, 6, "izhar", 0, 0},
-        {32338202,   width * 0.50f, height * 0.50f, 7, "GD Jose", 0, 0}
+        {32338202,   width * 0.50f, height * 0.50f, 7, "GD Jose", 0, 0},
     // WORLD 4: HARD (4-5 Sao - 100% map từ Map Packs & Gauntlets)
     if (worldNum == 4) return {
         {1642022,   width * 0.22f, height * 0.80f, 1, "Creator Cloud", 0, 0},
@@ -63,7 +63,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {506009,    width * 0.62f, height * 0.50f, 11, "SpacePark", 0, 0},
         {28193241,  width * 0.78f, height * 0.50f, 12, "f3lixsram", 0, 0},
         {29094196,  width * 0.50f, height * 0.35f, 13, "God Of Music", 0, 0},
-        {29424929,  width * 0.50f, height * 0.12f, 14, "TheRealSalad", 0, 0}
+        {29424929,  width * 0.50f, height * 0.12f, 14, "TheRealSalad", 0, 0},
     };
     // WORLD 5: HARDER (6-7 Sao - 100% map từ Map Packs & Gauntlets)
     if (worldNum == 5) return {
@@ -73,7 +73,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {4573866,   width * 0.60f, height * 0.72f, 4, "RoXye", 0, 0},
         {95727598,  width * 0.32f, height * 0.72f, 5, "kmjfire", 0, 0},
         {53884,     width * 0.18f, height * 0.45f, 6, "IAmCody", 0, 0},
-        {85065,     width * 0.50f, height * 0.50f, 7, "Cody", 0, 0}
+        {85065,     width * 0.50f, height * 0.50f, 7, "Cody", 0, 0},
     };
     // WORLD 6: INSANE (8-9 Sao - 100% map từ Insane Pack & Map kinh điển dễ)
     if (worldNum == 6) return {
@@ -85,7 +85,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {57436521,  width * 0.50f, height * 0.65f, 6, "jackaezie", 0, 0},
         {31372254,  width * 0.35f, height * 0.50f, 7, "GD Jose", 0, 0},
         {86108,     width * 0.60f, height * 0.25f, 8, "tunar98", 0, 0},
-        {150769793, width * 0.25f, height * 0.25f, 9, "Debihan", 0, 0}
+        {150769793, width * 0.25f, height * 0.25f, 9, "Debihan", 0, 0},
     };
     // WORLD 7: EASY DEMON (10 Sao - 100% map từ Demon Pack chính thức)
     if (worldNum == 7) return {
@@ -96,7 +96,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {566659,    width * 0.44f, height * 0.65f, 5, "RealOggY", 0, 0},
         {95484955,  width * 0.33f, height * 0.75f, 6, "Ghotstav", 0, 0},
         {146784815, width * 0.22f, height * 0.85f, 7, "Colon", 0, 0},
-        {131961665, width * 0.35f, height * 0.38f, 8, "GenteelNoobie", 0, 0}
+        {131961665, width * 0.35f, height * 0.38f, 8, "GenteelNoobie", 0, 0},
     };
     // WORLD 8: MEDIUM DEMON (10 Sao - 100% map kinh điển & Gauntlet)
     if (worldNum == 8) return {
@@ -112,7 +112,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {83941297,   width * 0.14f, height * 0.30f, 10, "Mulpan", 0, 0},
         {511533,     width * 0.24f, height * 0.50f, 11, "TrueNature", 0, 0},
         {34607585,   width * 0.14f, height * 0.70f, 12, "Serponge", 0, 0},
-        {104138684,  width * 0.50f, height * 0.50f, 13, "MathisCreator", 0, 0}
+        {104138684,  width * 0.50f, height * 0.50f, 13, "MathisCreator", 0, 0},
     };
     return {};
 }

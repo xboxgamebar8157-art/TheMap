@@ -48,6 +48,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {15803396,   width * 0.76f, height * 0.18f, 5, "Jerry4", 0, 0},
         {31280642,   width * 0.88f, height * 0.28f, 6, "izhar", 0, 0},
         {32338202,   width * 0.50f, height * 0.50f, 7, "GD Jose", 0, 0},
+    };
     // WORLD 4: HARD (4-5 Sao - 100% map từ Map Packs & Gauntlets)
     if (worldNum == 4) return {
         {1642022,   width * 0.22f, height * 0.80f, 1, "Creator Cloud", 0, 0},

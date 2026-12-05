@@ -37,7 +37,7 @@ Play through 79 iconic, beginner-friendly rated classics (from Map Packs, Gauntl
 
 
 ### Credits
-Huge thanks to **jarvisdevil** and the original 16 creators for building the foundation of **The Map**, and to **Geode SDK** for making 2.2081 modding possible! :fire:
+Huge thanks to **jarvisdevil** and the original 16 creators for building the foundation of **The Map**, and to **Geode SDK** for making 2.2081 modding possible! 
 
 ## Known Issues
 - **World Map Music:** Custom background music on the Worlds map screen does not play properly (and honestly, I'm too lazy to fix it right now, so this fork is staying as-is!). Levels themselves still play their normal music just fine.

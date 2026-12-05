@@ -1,10 +1,60 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CreatorLayer.hpp>
-#include <set>
 #include <cmath>
 #include "levels.hpp"
 
 using namespace geode::prelude;
+
+// Kiểm tra CHÍNH XÁC 100% Normal Mode (tránh lỗi getCompletedLevels nhận nhầm map đã tải về)
+static bool isLevel100Percent(int levelID) {
+    auto glm = GameLevelManager::get();
+    if (!glm) return false;
+
+    // 1. Kiểm tra trong danh sách level đã lưu/tải về (Saved Levels)
+    if (auto saved = glm->getSavedLevel(levelID)) {
+        if (saved->m_normalPercent.value() >= 100) {
+            return true;
+        }
+    }
+
+    // 2. Kiểm tra chéo trong danh sách Completed Levels của tài khoản
+    if (auto arr = glm->getCompletedLevels(false)) {
+        for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
+            if (g && g->m_levelID.value() == levelID && g->m_normalPercent.value() >= 100) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+class WorldLvl : public LevelDownloadDelegate {
+public:
+    WorldLevel wlvl;
+    bool isDownloading = false;
+
+    void levelDownloadFinished(GJGameLevel* level) override {
+        isDownloading = false;
+        GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
+        if (!level) return;
+
+        auto scene = LevelInfoLayer::scene(level, false);
+        scene->setUserObject("is-world-level"_spr, CCBool::create(true));
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
+    }
+
+    void levelDownloadFailed(int id) override {
+        isDownloading = false;
+        GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
+        FLAlertLayer::create(
+            "Download Failed",
+            "Could not load level from server. Please check your internet and try again.",
+            "OK"
+        )->show();
+    }
+};
+static inline WorldLvl s_delegate;
 
 class WorldsLayer : public cocos2d::CCLayer {
 protected:
@@ -88,7 +138,7 @@ public:
         this->loadWorld(m_currentWorld);
         this->schedule(schedule_selector(WorldsLayer::refreshLvls), 1.0f);
         return true;
-}
+    }
     void loadWorld(int world) {
         m_currentWorld = world;
         auto win = CCDirector::get()->getWinSize();
@@ -200,25 +250,24 @@ public:
         }
 
         auto lvls = getWorldLevels(win.width, win.height, m_currentWorld);
-        std::set<int> completed;
-        if (auto arr = GameLevelManager::get()->getCompletedLevels(false)) {
-            for (auto g : CCArrayExt<GJGameLevel*>(arr)) {
-                if (g) completed.insert(g->m_levelID.value());
-            }
-        }
 
-        // Khóa tuần tự nghiêm ngặt: gặp màn chưa thắng đầu tiên sẽ khóa toàn bộ các màn sau nó
+        // Duyệt tuần tự từng màn từ 1 -> cuối:
+        // - Màn 1 luôn mở.
+        // - Nếu màn hiện tại đạt 100% (isBeaten = true) -> tự động skip mở tiếp màn kế tiếp.
+        // - Ngay khi gặp màn ĐẦU TIÊN chưa đạt 100% -> màn đó mở để đánh, TOÀN BỘ màn sau nó khóa cứng!
         bool allCleared = !lvls.empty();
-        bool chainUnlocked = true;
+        bool canUnlockNext = true;
 
         for (size_t i = 0; i < lvls.size(); ++i) {
             const auto& e = lvls[i];
-            bool isBeaten = (completed.count(e.levelID) > 0);
-            bool unlocked = chainUnlocked;
+            bool unlocked = canUnlockNext;
+            bool isBeaten = isLevel100Percent(e.levelID);
 
-            if (!isBeaten) {
-                allCleared = false;
-                chainUnlocked = false;
+            if (unlocked && isBeaten) {
+                canUnlockNext = true;  // Đã thắng 100% -> skip sang màn tiếp theo
+            } else {
+                allCleared = false;    // Chưa thắng hết toàn bộ World
+                canUnlockNext = false; // Khóa chặt tất cả các màn phía sau
             }
 
             if (i > 0) {
@@ -234,6 +283,7 @@ public:
                 if (!unlocked && spr) spr->setColor({110, 110, 110});
             }
 
+            // Chỉ tô xanh nhẹ những màn ĐÃ mở khóa VÀ ĐÃ đạt 100%
             if (spr && unlocked && isBeaten) {
                 spr->setColor({140, 255, 160});
             }
@@ -255,10 +305,11 @@ public:
         if (auto l = menu->getChildByID("prev-world-btn")) {
             l->setVisible(m_currentWorld > 1);
         }
+        // Chỉ hiện nút chuyển sang World tiếp theo khi TOÀN BỘ map trong World này đều đạt 100%
         if (auto r = menu->getChildByID("next-world-btn")) {
             r->setVisible(allCleared && m_currentWorld < m_totalWorlds);
         }
-}
+    }
     void onPrevWorld(CCObject*) {
         if (m_currentWorld > 1) this->loadWorld(m_currentWorld - 1);
     }
@@ -305,23 +356,34 @@ public:
     }
 
     void onBack(CCObject*) {
+        s_delegate.isDownloading = false;
+        GameLevelManager::get()->m_levelDownloadDelegate = nullptr;
         GameManager::get()->fadeInMenuMusic();
         CCDirector::get()->replaceScene(CCTransitionFade::create(0.5f, CreatorLayer::scene()));
     }
 
     void onWorld(CCObject* sender) {
-        int id = static_cast<CCMenuItemSpriteExtra*>(sender)->getTag();
-        auto glm = GameLevelManager::get();
+        if (s_delegate.isDownloading) return;
 
-        GJGameLevel* level = glm->getSavedLevel(id);
-        if (!level) {
-            level = GJGameLevel::create();
-            level->m_levelID = id;
+        int id = static_cast<CCMenuItemSpriteExtra*>(sender)->getTag();
+        auto win = CCDirector::get()->getWinSize();
+        for (const auto& e : getWorldLevels(win.width, win.height, m_currentWorld)) {
+            if (e.levelID == id) { s_delegate.wlvl = e; break; }
         }
 
-        auto scene = LevelInfoLayer::scene(level, false);
-        scene->setUserObject("is-world-level"_spr, CCBool::create(true));
-        CCDirector::get()->pushScene(CCTransitionFade::create(0.5f, scene));
+        auto glm = GameLevelManager::get();
+        // Nếu màn đã có dữ liệu trong máy (đã từng tải hoặc thắng trước đó) -> mở ngay không cần gọi server
+        if (auto existing = glm->getSavedLevel(id)) {
+            if (!existing->m_levelString.empty() || existing->m_stars.value() > 0) {
+                s_delegate.levelDownloadFinished(existing);
+                return;
+            }
+        }
+
+        // Tải dữ liệu đầy đủ từ máy chủ RobTop để không bị trắng thông tin sao/tên màn
+        s_delegate.isDownloading = true;
+        glm->m_levelDownloadDelegate = &s_delegate;
+        glm->downloadLevel(id, false, 0);
     }
 
     static CCScene* scene(int world = 1) {

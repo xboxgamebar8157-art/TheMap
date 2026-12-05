@@ -37,22 +37,21 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {4454123,   width * 0.50f, height * 0.55f, 8, "JerkRat", 0, 0},
         {13935609,  width * 0.75f, height * 0.55f, 9, "lilbin", 0, 0},
         {10970301,  width * 0.43f, height * 0.45f, 10, "Spa8", 0, 0},
-        {500476,    width * 0.53f, height * 0.35f, 11, "bli", 0, 0}
+        {110044659, width * 0.53f, height * 0.35f, 11, "bli", 0, 0}
     };
     // WORLD 3: NORMAL (3 Sao - 100% map từ Alpha Pack, Beginner Pack & Map Quốc dân)
     if (worldNum == 3) return {
         {11940,      width * 0.12f, height * 0.28f, 1, "Cody", 0, 0},
         {53303,      width * 0.28f, height * 0.18f, 2, "Player", 0, 0},
-        {57579,      width * 0.44f, height * 0.18f, 3, "Player", 0, 0},
+        {57579,      width * 0.44f, height * 0.18f, 3, "ka2stgo", 0, 0},
         {57901,      width * 0.60f, height * 0.18f, 4, "1029", 0, 0},
         {15803396,   width * 0.76f, height * 0.18f, 5, "Jerry4", 0, 0},
         {31280642,   width * 0.88f, height * 0.28f, 6, "izhar", 0, 0},
         {32338202,   width * 0.50f, height * 0.50f, 7, "GD Jose", 0, 0}
-    };
     // WORLD 4: HARD (4-5 Sao - 100% map từ Map Packs & Gauntlets)
     if (worldNum == 4) return {
         {1642022,   width * 0.22f, height * 0.80f, 1, "Creator Cloud", 0, 0},
-        {28179535,  width * 0.38f, height * 0.80f, 2, "ArturoChavez", 0, 0},
+        {28179535,  width * 0.38f, height * 0.80f, 2, "UserNameDefault", 0, 0},
         {4567195,   width * 0.62f, height * 0.80f, 3, "Metronic", 0, 0},
         {57651,     width * 0.78f, height * 0.80f, 4, "KSB", 0, 0},
         {15801329,  width * 0.22f, height * 0.65f, 5, "StiwardGD12", 0, 0},
@@ -71,10 +70,10 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {77654,     width * 0.50f, height * 0.20f, 1, "ProLevel2", 0, 0},
         {77879,     width * 0.72f, height * 0.34f, 2, "IIINePtunEIII", 0, 0},
         {4573693,   width * 0.78f, height * 0.56f, 3, "Xstar7", 0, 0},
-        {4573866,   width * 0.60f, height * 0.72f, 4, "RoXion", 0, 0},
-        {95727598,  width * 0.32f, height * 0.72f, 5, "KMJFIRE", 0, 0},
+        {4573866,   width * 0.60f, height * 0.72f, 4, "RoXye", 0, 0},
+        {95727598,  width * 0.32f, height * 0.72f, 5, "kmjfire", 0, 0},
         {53884,     width * 0.18f, height * 0.45f, 6, "IAmCody", 0, 0},
-        {85065,     width * 0.50f, height * 0.50f, 7, "Player", 0, 0}
+        {85065,     width * 0.50f, height * 0.50f, 7, "Cody", 0, 0}
     };
     // WORLD 6: INSANE (8-9 Sao - 100% map từ Insane Pack & Map kinh điển dễ)
     if (worldNum == 6) return {

@@ -23,7 +23,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {63775536,  width * 0.72f, height * 0.70f - 60.f, 7, "Alphalaneous", 0, 0},
         {4337980,   width * 0.65f, height * 0.80f - 60.f, 8, "yakine", 0, 0},
         {4172745,   width * 0.57f, height * 0.70f - 40.f, 9, "oISSACo", 0, 0},
-        {127828956, width / 2, height / 2, 10, "Pb207", 0, 0}
+        {127828956, width / 2, height / 2, 10, "Pb207", 0, 0},
     };
     // WORLD 2: EASY (2 Sao - 100% map từ Alpha Pack & Beginner Pack)
     if (worldNum == 2) return {
@@ -37,7 +37,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {4454123,   width * 0.50f, height * 0.55f, 8, "JerkRat", 0, 0},
         {13935609,  width * 0.75f, height * 0.55f, 9, "lilbin", 0, 0},
         {10970301,  width * 0.43f, height * 0.45f, 10, "Spa8", 0, 0},
-        {110044659, width * 0.53f, height * 0.35f, 11, "bli", 0, 0}
+        {110044659, width * 0.53f, height * 0.35f, 11, "bli", 0, 0},
     };
     // WORLD 3: NORMAL (3 Sao - 100% map từ Alpha Pack, Beginner Pack & Map Quốc dân)
     if (worldNum == 3) return {

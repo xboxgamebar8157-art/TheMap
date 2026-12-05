@@ -19,7 +19,7 @@ inline std::vector<WorldLevel> getWorldLevels(float width, float height, int wor
         {24453,     width * 0.35f, height * 0.55f - 60.f, 3, "FunnyGame", 0, 0},
         {345756,    width * 0.45f, height * 0.50f - 60.f, 4, "MasK463", 0, 0},
         {86051,     width * 0.55f, height * 0.52f - 60.f, 5, "Lyod", 0, 0},
-        {63029657,  width * 0.65f, height * 0.60f - 60.f, 6, "Incidius", 0, 0},
+        {344840,    width * 0.65f, height * 0.60f - 60.f, 6, "FlatterDesert", 0, 0},
         {63775536,  width * 0.72f, height * 0.70f - 60.f, 7, "Alphalaneous", 0, 0},
         {4337980,   width * 0.65f, height * 0.80f - 60.f, 8, "yakine", 0, 0},
         {4172745,   width * 0.57f, height * 0.70f - 40.f, 9, "oISSACo", 0, 0},

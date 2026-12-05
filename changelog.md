@@ -1,3 +1,9 @@
+# 2.1.2
+- Updated compatibility for Geometry Dash 2.2081 & Geode v5.
+- Replaced all 8 Worlds with 79 RobTop-rated levels (scaling from 1 star Auto to Medium Demon).
+- Added strict sequential unlocking and auto-skip for already completed levels.
+- Added Gauntlet-style path dots and main level navigation arrows between Worlds.
+- Known issue: Custom World map music does not play properly (levels still play their normal music).
 # 2.1.1
 - i forgot to add the custom maps button for people who are like "WHAT HOW BROOOO"
 # 2.1.0

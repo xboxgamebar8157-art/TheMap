@@ -1,6 +1,6 @@
 # The Map
 ## Fully Released!! (12/5/2026)
-## Updated for Geometry Dash 2.2081 & Geode v5!!
+## Updated for Geometry Dash 2.209 & Geode v6!!
 **The Map (Rated Odyssey)** is a community fork of [jarvisdevil](https://github.com)'s original mod that transforms the locked **The Map** button into a full **8-World story adventure** — now revamped with **100% RobTop-rated levels** so you can grind real Stars and Orbs while progressing!
 
 Play through 79 iconic, beginner-friendly rated classics (from Map Packs, Gauntlets, and legendary creators) such as:
@@ -45,9 +45,9 @@ Huge thanks to **jarvisdevil** and the original 16 creators for building the fou
 ## How to Play
 To play The Map, open the creator menu and select "Worlds".  
   
-You now get to play a ton of levels from 8 different worlds! (and a very special one from me at the end...)
+You now get to play a ton of levels from 8 different worlds!
   
 ### (and finally)
-Thank you to the 19,000+ people who have played the demo of The Map (since it wasn't finished yet), you guys are.
+Thank you to the 19,000+ people who have played the demo of The Map, you guys are.
   
 I hope you have fun with the full version of The Map! (custom worlds next? sure)

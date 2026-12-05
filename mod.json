@@ -1,8 +1,8 @@
 {
 	"geode": "6.0.0",
 	"gd": {
-		"win": "2.209",
-		"android": "2.209"
+		"win": "2.2091",
+		"android": "2.2091"
 	},
 	"id": "jarvisdevil.the_map",
 	"name": "The Map",
@@ -10,7 +10,7 @@
 	"developer": "jarvisdevil",
 	"description": "Adds my version of The Map in Geometry Dash.",
 	"dependencies": {
-		"geode.node-ids": ">=1.24.0"
+		"geode.node-ids": ">=1.24.1"
 	},
 	"resources": {
 		"spritesheets": {
